@@ -12,7 +12,10 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { SiteFooter } from './components/SiteFooter';
+import { WhatIfSimulator } from './features/attendance/WhatIfSimulator';
+import { exportBatchCsv } from './lib/csvUtils';
 import { StatCard } from './components/StatCard';
 import { calculateAttendance } from './lib/attendanceEngine';
 import {
@@ -230,7 +233,16 @@ export function App() {
             {/* Student Overview Table */}
             <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
               <div className="border-b border-slate-200 px-6 py-4">
-                <h2 className="text-sm font-semibold text-slate-900">Batch Attendance &amp; Fee Ledger</h2>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-sm font-semibold text-slate-900">Batch Attendance &amp; Fee Ledger</h2>
+                  <button
+                    onClick={() => exportBatchCsv(students, policy)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Export CSV
+                  </button>
+                </div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
@@ -395,6 +407,8 @@ export function App() {
               />
             </div>
 
+            <WhatIfSimulator baseCounts={selectedStudent.counts} policy={policy} />
+
             <div className="grid gap-6 lg:grid-cols-2">
               {/* Notices */}
               <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
@@ -460,3 +474,4 @@ export function App() {
 }
 
 export default App;
+
