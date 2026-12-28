@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Download } from 'lucide-react';
 import { SiteFooter } from './components/SiteFooter';
-import { PrivacyPolicyPage, TermsOfServicePage } from './components/LegalPages';
+import { PrivacyPolicyPage, TermsOfServicePage, NotFoundPage } from './components/LegalPages';
 import { LoginScreen } from './features/auth/LoginScreen';
 import { WhatIfSimulator } from './features/attendance/WhatIfSimulator';
 import { SubjectBreakdown } from './features/attendance/SubjectBreakdown';
@@ -101,7 +101,7 @@ export function App() {
     setToast('Document removed.');
     setTimeout(() => setToast(null), 3000);
   };
-  const [legalPage, setLegalPage] = useState<'none' | 'privacy' | 'terms'>('none');
+  const [legalPage, setLegalPage] = useState<'none' | 'privacy' | 'terms' | '404'>(() => { const p = window.location.pathname; if (p === '/privacy') return 'privacy'; if (p === '/terms') return 'terms'; if (p === '/' || p === '') return 'none'; return '404'; });
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | 'Eligible' | 'At Risk' | 'Critical'>('All');
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([
@@ -254,6 +254,22 @@ export function App() {
   };
 
   const studentEval = calculateAttendance(selectedStudent.counts, policy);
+
+  if (legalPage === '404') {
+    return (
+      <div className="flex min-h-screen flex-col bg-slate-50">
+        <div className="flex-1">
+          <NotFoundPage
+            onBack={() => {
+              window.history.pushState({}, '', '/');
+              setLegalPage('none');
+            }}
+          />
+        </div>
+        <SiteFooter onNavigate={setLegalPage} />
+      </div>
+    );
+  }
 
   if (legalPage === 'privacy') {
     return (
@@ -687,6 +703,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 
