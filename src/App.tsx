@@ -19,6 +19,7 @@ import { SiteFooter } from './components/SiteFooter';
 import { PrivacyPolicyPage, TermsOfServicePage } from './components/LegalPages';
 import { LoginScreen } from './features/auth/LoginScreen';
 import { WhatIfSimulator } from './features/attendance/WhatIfSimulator';
+import { SubjectBreakdown } from './features/attendance/SubjectBreakdown';
 import { LeaveRequestPanel, type LeaveRequest } from './features/attendance/LeaveRequestPanel';
 import { BulkImportBar } from './features/attendance/BulkImportBar';
 import { exportBatchCsv } from './lib/csvUtils';
@@ -569,6 +570,8 @@ export function App() {
               />
             </div>
 
+            <SubjectBreakdown policy={policy} />
+
             <WhatIfSimulator baseCounts={selectedStudent.counts} policy={policy} />
 
             <LeaveRequestPanel
@@ -647,6 +650,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 
