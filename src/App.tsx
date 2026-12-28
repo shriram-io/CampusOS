@@ -8,12 +8,14 @@ import {
   ClipboardCheck,
   FileText,
   GraduationCap,
+  LogOut,
   ShieldCheck,
   Users,
   Wallet,
 } from 'lucide-react';
 import { Download } from 'lucide-react';
 import { SiteFooter } from './components/SiteFooter';
+import { LoginScreen } from './features/auth/LoginScreen';
 import { WhatIfSimulator } from './features/attendance/WhatIfSimulator';
 import { LeaveRequestPanel, type LeaveRequest } from './features/attendance/LeaveRequestPanel';
 import { exportBatchCsv } from './lib/csvUtils';
@@ -36,7 +38,7 @@ import type {
 } from './types';
 
 export function App() {
-  const [role, setRole] = useState<UserRole>('hod');
+  const [role, setRole] = useState<UserRole | null>(null);
   const [instituteMode, setInstituteMode] = useState<InstituteMode>('college');
   const [policy, setPolicy] = useState<AttendancePolicy>(DEFAULT_POLICY);
   const [students, setStudents] = useState<StudentRecord[]>(INITIAL_STUDENTS);
@@ -173,6 +175,16 @@ export function App() {
 
   const studentEval = calculateAttendance(selectedStudent.counts, policy);
 
+  if (!role) {
+    return (
+      <LoginScreen
+        instituteMode={instituteMode}
+        onModeChange={setInstituteMode}
+        onLogin={(selectedRole) => setRole(selectedRole)}
+      />
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       {/* Top Navbar */}
@@ -206,22 +218,17 @@ export function App() {
               ))}
             </div>
 
-            {/* Role Switcher */}
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
-              {(['hod', 'faculty', 'student'] as UserRole[]).map((r) => (
-                <button
-                  key={r}
-                  onClick={() => setRole(r)}
-                  className={`rounded-md px-3 py-1.5 font-medium uppercase transition ${
-                    role === r
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {r}
-                </button>
-              ))}
-            </div>
+            {/* Active Role Badge & Sign Out */}
+            <span className="rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-semibold uppercase text-slate-700">
+              {role}
+            </span>
+            <button
+              onClick={() => setRole(null)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign out
+            </button>
           </div>
         </div>
       </header>
@@ -562,5 +569,6 @@ export function App() {
 }
 
 export default App;
+
 
 
