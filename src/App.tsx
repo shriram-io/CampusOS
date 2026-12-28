@@ -20,6 +20,7 @@ import { PrivacyPolicyPage, TermsOfServicePage } from './components/LegalPages';
 import { LoginScreen } from './features/auth/LoginScreen';
 import { WhatIfSimulator } from './features/attendance/WhatIfSimulator';
 import { SubjectBreakdown } from './features/attendance/SubjectBreakdown';
+import { DocumentVaultPanel } from './features/documents/DocumentVaultPanel';
 import { LeaveRequestPanel, type LeaveRequest } from './features/attendance/LeaveRequestPanel';
 import { BulkImportBar } from './features/attendance/BulkImportBar';
 import { exportBatchCsv } from './lib/csvUtils';
@@ -51,6 +52,25 @@ export function App() {
     Object.fromEntries(INITIAL_STUDENTS.map((s) => [s.id, 'present']))
   );
   const [toast, setToast] = useState<string | null>(null);
+  const [documents, setDocuments] = useState(INITIAL_DOCUMENTS);
+
+  const handleUploadDocument = (doc: (typeof INITIAL_DOCUMENTS)[number]) => {
+    setDocuments((prev) => [doc, ...prev]);
+    setToast(Uploaded  (Pending HOD verification).);
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const handleVerifyDocument = (id: string) => {
+    setDocuments((prev) => prev.map((d) => (d.id === id ? { ...d, verified: true } : d)));
+    setToast('Document verified.');
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const handleDeleteDocument = (id: string) => {
+    setDocuments((prev) => prev.filter((d) => d.id !== id));
+    setToast('Document removed.');
+    setTimeout(() => setToast(null), 3000);
+  };
   const [legalPage, setLegalPage] = useState<'none' | 'privacy' | 'terms'>('none');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | 'Eligible' | 'At Risk' | 'Critical'>('All');
@@ -446,6 +466,13 @@ export function App() {
               requests={leaveRequests}
               onAction={handleLeaveAction}
             />
+
+            <DocumentVaultPanel
+              role="hod"
+              documents={documents}
+              onVerify={handleVerifyDocument}
+              onDelete={handleDeleteDocument}
+            />
           </div>
         )}
 
@@ -610,35 +637,11 @@ export function App() {
                   ))}
                 </div>
               </section>
-
-              {/* Document Vault */}
-              <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-                <div className="flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-slate-600" />
-                  <h2 className="text-sm font-semibold text-slate-900">Document Vault</h2>
-                </div>
-                <div className="mt-4 divide-y divide-slate-100">
-                  {INITIAL_DOCUMENTS.map((doc) => (
-                    <div key={doc.id} className="flex items-center justify-between py-3">
-                      <div>
-                        <p className="text-sm font-medium text-slate-900">{doc.name}</p>
-                        <p className="text-xs text-slate-500">
-                          {doc.category} • {doc.size} • {doc.uploadedAt}
-                        </p>
-                      </div>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          doc.verified
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-amber-50 text-amber-700'
-                        }`}
-                      >
-                        {doc.verified ? 'Verified' : 'Pending'}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </section>
+              <DocumentVaultPanel
+                role="student"
+                documents={documents}
+                onUpload={handleUploadDocument}
+              />
             </div>
           </div>
         )}
@@ -650,6 +653,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 
