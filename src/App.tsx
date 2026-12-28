@@ -15,6 +15,7 @@ import {
 import { Download } from 'lucide-react';
 import { SiteFooter } from './components/SiteFooter';
 import { WhatIfSimulator } from './features/attendance/WhatIfSimulator';
+import { LeaveRequestPanel, type LeaveRequest } from './features/attendance/LeaveRequestPanel';
 import { exportBatchCsv } from './lib/csvUtils';
 import { StatCard } from './components/StatCard';
 import { calculateAttendance } from './lib/attendanceEngine';
@@ -44,6 +45,70 @@ export function App() {
     Object.fromEntries(INITIAL_STUDENTS.map((s) => [s.id, 'present']))
   );
   const [toast, setToast] = useState<string | null>(null);
+  const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([
+    {
+      id: 'lr-1',
+      studentId: 's2',
+      studentName: 'Meera Kulkarni',
+      rollNo: 'CS-202',
+      type: 'OD',
+      sessionType: 'theory',
+      sessionsCount: 2,
+      date: '2026-12-27',
+      reason: 'Represented college at regional coding hackathon',
+      status: 'pending',
+    },
+  ]);
+
+  const handleLeaveSubmit = (req: Omit<LeaveRequest, 'id' | 'status'>) => {
+    const newReq: LeaveRequest = {
+      ...req,
+      id: `lr-${Date.now()}`,
+      status: 'pending',
+    };
+    setLeaveRequests((prev) => [newReq, ...prev]);
+    setToast('Leave / OD request submitted for approval.');
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const handleLeaveAction = (id: string, decision: 'approved' | 'rejected') => {
+    const target = leaveRequests.find((r) => r.id === id);
+    if (!target || target.status !== 'pending') return;
+
+    setLeaveRequests((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, status: decision } : r))
+    );
+
+    if (decision === 'approved') {
+      setStudents((prev) =>
+        prev.map((student) => {
+          if (student.id !== target.studentId) return student;
+          if (target.sessionType === 'theory') {
+            return {
+              ...student,
+              counts: {
+                ...student.counts,
+                theoryAttended: student.counts.theoryAttended + target.sessionsCount,
+                theoryTotal: student.counts.theoryTotal + target.sessionsCount,
+              },
+            };
+          }
+          return {
+            ...student,
+            counts: {
+              ...student.counts,
+              practicalAttended: student.counts.practicalAttended + target.sessionsCount,
+              practicalTotal: student.counts.practicalTotal + target.sessionsCount,
+            },
+          };
+        })
+      );
+      setToast(`Approved ${target.studentName}'s ${target.type} (+${target.sessionsCount} ${target.sessionType}).`);
+    } else {
+      setToast(`Rejected ${target.studentName}'s ${target.type} request.`);
+    }
+    setTimeout(() => setToast(null), 3000);
+  };
 
   const selectedStudent = students[1]; // Meera Kulkarni (borderline example)
 
@@ -289,6 +354,12 @@ export function App() {
                 </table>
               </div>
             </section>
+
+            <LeaveRequestPanel
+              role="hod"
+              requests={leaveRequests}
+              onAction={handleLeaveAction}
+            />
           </div>
         )}
 
@@ -364,6 +435,12 @@ export function App() {
                 ))}
               </div>
             </section>
+
+            <LeaveRequestPanel
+              role="faculty"
+              requests={leaveRequests}
+              onAction={handleLeaveAction}
+            />
           </div>
         )}
 
@@ -408,6 +485,17 @@ export function App() {
             </div>
 
             <WhatIfSimulator baseCounts={selectedStudent.counts} policy={policy} />
+
+            <LeaveRequestPanel
+              role="student"
+              requests={leaveRequests}
+              currentStudent={{
+                id: selectedStudent.id,
+                name: selectedStudent.name,
+                rollNo: selectedStudent.rollNo,
+              }}
+              onSubmit={handleLeaveSubmit}
+            />
 
             <div className="grid gap-6 lg:grid-cols-2">
               {/* Notices */}
@@ -474,4 +562,5 @@ export function App() {
 }
 
 export default App;
+
 
