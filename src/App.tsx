@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Download } from 'lucide-react';
 import { SiteFooter } from './components/SiteFooter';
+import { PrivacyPolicyPage, TermsOfServicePage } from './components/LegalPages';
 import { LoginScreen } from './features/auth/LoginScreen';
 import { WhatIfSimulator } from './features/attendance/WhatIfSimulator';
 import { LeaveRequestPanel, type LeaveRequest } from './features/attendance/LeaveRequestPanel';
@@ -627,6 +628,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 
