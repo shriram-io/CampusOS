@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   FileText,
   GraduationCap,
+  Search,
   LogOut,
   ShieldCheck,
   Users,
@@ -48,6 +49,8 @@ export function App() {
     Object.fromEntries(INITIAL_STUDENTS.map((s) => [s.id, 'present']))
   );
   const [toast, setToast] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'All' | 'Eligible' | 'At Risk' | 'Critical'>('All');
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([
     {
       id: 'lr-1',
@@ -133,6 +136,19 @@ export function App() {
       })),
     [students, policy]
   );
+
+  const filteredEvaluated = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return evaluated.filter(({ student, result }) => {
+      const matchesQuery =
+        !q ||
+        student.name.toLowerCase().includes(q) ||
+        student.rollNo.toLowerCase().includes(q) ||
+        student.email.toLowerCase().includes(q);
+      const matchesStatus = statusFilter === 'All' || result.statusLabel === statusFilter;
+      return matchesQuery && matchesStatus;
+    });
+  }, [evaluated, searchQuery, statusFilter]);
 
   const classStats = useMemo(() => {
     const avgPct =
@@ -330,6 +346,34 @@ export function App() {
                   </div>
                 </div>
               </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/50 px-6 py-3">
+                <div className="relative w-full max-w-xs">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search name, roll no, or email..."
+                    className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-800 outline-none focus:border-slate-900"
+                  />
+                </div>
+                <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs">
+                  {(['All', 'Eligible', 'At Risk', 'Critical'] as const).map((status) => (
+                    <button
+                      key={status}
+                      type="button"
+                      onClick={() => setStatusFilter(status)}
+                      className={`rounded-md px-2.5 py-1 font-medium transition ${
+                        statusFilter === status
+                          ? 'bg-slate-900 text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {status}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
@@ -344,7 +388,7 @@ export function App() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {evaluated.map(({ student, result }) => (
+                    {filteredEvaluated.map(({ student, result }) => (
                       <tr key={student.id} className="hover:bg-slate-50/70">
                         <td className="px-6 py-3.5 font-mono text-xs text-slate-500">{student.rollNo}</td>
                         <td className="px-6 py-3.5 font-medium text-slate-900">{student.name}</td>
@@ -583,6 +627,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 
