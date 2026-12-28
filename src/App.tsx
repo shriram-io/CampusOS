@@ -50,6 +50,7 @@ export function App() {
     Object.fromEntries(INITIAL_STUDENTS.map((s) => [s.id, 'present']))
   );
   const [toast, setToast] = useState<string | null>(null);
+  const [legalPage, setLegalPage] = useState<'none' | 'privacy' | 'terms'>('none');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | 'Eligible' | 'At Risk' | 'Critical'>('All');
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([
@@ -202,6 +203,24 @@ export function App() {
   };
 
   const studentEval = calculateAttendance(selectedStudent.counts, policy);
+
+  if (legalPage === 'privacy') {
+    return (
+      <div className="flex min-h-screen flex-col bg-slate-50">
+        <div className="flex-1"><PrivacyPolicyPage onBack={() => setLegalPage('none')} /></div>
+        <SiteFooter onNavigate={setLegalPage} />
+      </div>
+    );
+  }
+
+  if (legalPage === 'terms') {
+    return (
+      <div className="flex min-h-screen flex-col bg-slate-50">
+        <div className="flex-1"><TermsOfServicePage onBack={() => setLegalPage('none')} /></div>
+        <SiteFooter onNavigate={setLegalPage} />
+      </div>
+    );
+  }
 
   if (!role) {
     return (
@@ -622,12 +641,13 @@ export function App() {
         )}
       </main>
 
-      <SiteFooter />
+      <SiteFooter onNavigate={setLegalPage} />
     </div>
   );
 }
 
 export default App;
+
 
 
 
