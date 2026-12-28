@@ -1,122 +1,462 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+﻿import { useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  Bell,
+  BookOpen,
+  Building2,
+  CheckCircle2,
+  ClipboardCheck,
+  FileText,
+  GraduationCap,
+  ShieldCheck,
+  Users,
+  Wallet,
+} from 'lucide-react';
+import { SiteFooter } from './components/SiteFooter';
+import { StatCard } from './components/StatCard';
+import { calculateAttendance } from './lib/attendanceEngine';
+import {
+  DEFAULT_POLICY,
+  INITIAL_DOCUMENTS,
+  INITIAL_NOTICES,
+  INITIAL_STUDENTS,
+} from './lib/mockData';
+import type {
+  AttendancePolicy,
+  AttendanceStatus,
+  InstituteMode,
+  PolicyMode,
+  SessionType,
+  StudentRecord,
+  UserRole,
+} from './types';
 
-function App() {
-  const [count, setCount] = useState(0)
+export function App() {
+  const [role, setRole] = useState<UserRole>('hod');
+  const [instituteMode, setInstituteMode] = useState<InstituteMode>('college');
+  const [policy, setPolicy] = useState<AttendancePolicy>(DEFAULT_POLICY);
+  const [students, setStudents] = useState<StudentRecord[]>(INITIAL_STUDENTS);
+  const [sessionType, setSessionType] = useState<SessionType>('theory');
+  const [marks, setMarks] = useState<Record<string, AttendanceStatus>>(() =>
+    Object.fromEntries(INITIAL_STUDENTS.map((s) => [s.id, 'present']))
+  );
+  const [toast, setToast] = useState<string | null>(null);
+
+  const selectedStudent = students[1]; // Meera Kulkarni (borderline example)
+
+  const evaluated = useMemo(
+    () =>
+      students.map((student) => ({
+        student,
+        result: calculateAttendance(student.counts, policy),
+      })),
+    [students, policy]
+  );
+
+  const classStats = useMemo(() => {
+    const avgPct =
+      evaluated.reduce((sum, item) => sum + item.result.overallPct, 0) /
+      Math.max(1, evaluated.length);
+    const eligibleCount = evaluated.filter((item) => item.result.isEligible).length;
+    const totalPendingFees = students.reduce(
+      (sum, s) => sum + (s.feesTotal - s.feesPaid),
+      0
+    );
+    return {
+      avgPct: avgPct.toFixed(1),
+      eligibleCount,
+      atRiskCount: students.length - eligibleCount,
+      totalPendingFees,
+    };
+  }, [evaluated, students]);
+
+  const handleLockAttendance = () => {
+    setStudents((prev) =>
+      prev.map((student) => {
+        const status = marks[student.id] ?? 'present';
+        const isPresent =
+          status === 'present' ||
+          (status === 'late' && policy.countLateAsPresent) ||
+          (status === 'od' && policy.countOdAsPresent);
+
+        if (sessionType === 'theory') {
+          return {
+            ...student,
+            counts: {
+              ...student.counts,
+              theoryTotal: student.counts.theoryTotal + 1,
+              theoryAttended: student.counts.theoryAttended + (isPresent ? 1 : 0),
+            },
+          };
+        }
+        return {
+          ...student,
+          counts: {
+            ...student.counts,
+            practicalTotal: student.counts.practicalTotal + 1,
+            practicalAttended: student.counts.practicalAttended + (isPresent ? 1 : 0),
+          },
+        };
+      })
+    );
+    setToast(`Locked ${sessionType.toUpperCase()} attendance for ${students.length} students.`);
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const studentEval = calculateAttendance(selectedStudent.counts, policy);
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3.5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white">
+              <GraduationCap className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-base font-semibold tracking-tight text-slate-900">CampusOS</h1>
+              <p className="text-xs text-slate-500 capitalize">{instituteMode} Workspace • SY-CSE-A</p>
+            </div>
+          </div>
 
-      <div className="ticks"></div>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Institute Mode Toggle */}
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+              {(['college', 'school', 'coaching'] as InstituteMode[]).map((mode) => (
+                <button
+                  key={mode}
+                  onClick={() => setInstituteMode(mode)}
+                  className={`rounded-md px-2.5 py-1.5 font-medium capitalize transition ${
+                    instituteMode === mode
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+            {/* Role Switcher */}
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+              {(['hod', 'faculty', 'student'] as UserRole[]).map((r) => (
+                <button
+                  key={r}
+                  onClick={() => setRole(r)}
+                  className={`rounded-md px-3 py-1.5 font-medium uppercase transition ${
+                    role === r
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      </header>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      {/* Main Content */}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-8">
+        {toast && (
+          <div className="mb-6 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            {toast}
+          </div>
+        )}
+
+        {/* HOD VIEW */}
+        {role === 'hod' && (
+          <div className="space-y-6">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <StatCard
+                label="Class Average"
+                value={`${classStats.avgPct}%`}
+                hint={`Policy: ${policy.mode} (${policy.requiredOverallPct}% min)`}
+                icon={<Users className="h-5 w-5" />}
+              />
+              <StatCard
+                label="Eligible Students"
+                value={classStats.eligibleCount}
+                hint={`Out of ${students.length} total`}
+                icon={<ShieldCheck className="h-5 w-5" />}
+                tone="emerald"
+              />
+              <StatCard
+                label="At Risk / Below Goal"
+                value={classStats.atRiskCount}
+                hint="Needs attendance recovery"
+                icon={<AlertCircle className="h-5 w-5" />}
+                tone={classStats.atRiskCount > 0 ? 'rose' : 'emerald'}
+              />
+              <StatCard
+                label="Pending Fees"
+                value={`₹${classStats.totalPendingFees.toLocaleString('en-IN')}`}
+                hint="Across enrolled batch"
+                icon={<Wallet className="h-5 w-5" />}
+                tone="amber"
+              />
+            </div>
+
+            {/* Policy Configuration */}
+            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900">Attendance Calculation Policy</h2>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Switch rules anytime—every student percentage and eligibility status updates instantaneously.
+                  </p>
+                </div>
+                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+                  {(['combined', 'weighted', 'separate'] as PolicyMode[]).map((mode) => (
+                    <button
+                      key={mode}
+                      onClick={() => setPolicy((p) => ({ ...p, mode }))}
+                      className={`rounded-md px-3 py-1.5 font-medium capitalize transition ${
+                        policy.mode === mode
+                          ? 'bg-slate-900 text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {mode}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Student Overview Table */}
+            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+              <div className="border-b border-slate-200 px-6 py-4">
+                <h2 className="text-sm font-semibold text-slate-900">Batch Attendance &amp; Fee Ledger</h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="px-6 py-3">Roll No</th>
+                      <th className="px-6 py-3">Student</th>
+                      <th className="px-6 py-3">Theory</th>
+                      <th className="px-6 py-3">Practical</th>
+                      <th className="px-6 py-3">Overall</th>
+                      <th className="px-6 py-3">Status</th>
+                      <th className="px-6 py-3 text-right">Fees Pending</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {evaluated.map(({ student, result }) => (
+                      <tr key={student.id} className="hover:bg-slate-50/70">
+                        <td className="px-6 py-3.5 font-mono text-xs text-slate-500">{student.rollNo}</td>
+                        <td className="px-6 py-3.5 font-medium text-slate-900">{student.name}</td>
+                        <td className="px-6 py-3.5 text-slate-600">
+                          {student.counts.theoryAttended}/{student.counts.theoryTotal} ({result.theoryPct}%)
+                        </td>
+                        <td className="px-6 py-3.5 text-slate-600">
+                          {student.counts.practicalAttended}/{student.counts.practicalTotal} ({result.practicalPct}%)
+                        </td>
+                        <td className="px-6 py-3.5 font-semibold text-slate-900">{result.overallPct}%</td>
+                        <td className="px-6 py-3.5">
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                              result.isEligible
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-rose-50 text-rose-700'
+                            }`}
+                          >
+                            {result.statusLabel}
+                          </span>
+                        </td>
+                        <td className="px-6 py-3.5 text-right font-medium text-slate-700">
+                          ₹{(student.feesTotal - student.feesPaid).toLocaleString('en-IN')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* FACULTY VIEW */}
+        {role === 'faculty' && (
+          <div className="space-y-6">
+            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900">Mark Classroom Attendance</h2>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Assigned Class: SY-CSE-A • Toggle Theory or Practical and lock the session.
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+                    {(['theory', 'practical'] as SessionType[]).map((type) => (
+                      <button
+                        key={type}
+                        onClick={() => setSessionType(type)}
+                        className={`rounded-md px-3 py-1.5 font-medium capitalize transition ${
+                          sessionType === type
+                            ? 'bg-slate-900 text-white'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {type}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    onClick={handleLockAttendance}
+                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                  >
+                    <ClipboardCheck className="h-4 w-4" />
+                    Save &amp; Lock Attendance
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-6 divide-y divide-slate-100 rounded-lg border border-slate-200">
+                {students.map((student) => (
+                  <div
+                    key={student.id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">
+                        <span className="mr-2 font-mono text-xs text-slate-400">{student.rollNo}</span>
+                        {student.name}
+                      </p>
+                    </div>
+                    <div className="inline-flex gap-1.5">
+                      {(['present', 'absent', 'late', 'od'] as AttendanceStatus[]).map((status) => (
+                        <button
+                          key={status}
+                          onClick={() => setMarks((prev) => ({ ...prev, [student.id]: status }))}
+                          className={`rounded-md border px-2.5 py-1 text-xs font-semibold uppercase transition ${
+                            marks[student.id] === status
+                              ? status === 'present'
+                                ? 'border-emerald-600 bg-emerald-600 text-white'
+                                : status === 'absent'
+                                ? 'border-rose-600 bg-rose-600 text-white'
+                                : 'border-amber-500 bg-amber-500 text-white'
+                              : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                          }`}
+                        >
+                          {status}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* STUDENT VIEW */}
+        {role === 'student' && (
+          <div className="space-y-6">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <StatCard
+                label="Overall Attendance"
+                value={`${studentEval.overallPct}%`}
+                hint={studentEval.statusLabel}
+                icon={<Building2 className="h-5 w-5" />}
+                tone={studentEval.isEligible ? 'emerald' : 'rose'}
+              />
+              <StatCard
+                label="Theory Lectures"
+                value={`${selectedStudent.counts.theoryAttended}/${selectedStudent.counts.theoryTotal}`}
+                hint={
+                  studentEval.lecturesNeededTheory > 0
+                    ? `Attend next ${studentEval.lecturesNeededTheory} to hit ${policy.requiredTheoryPct}%`
+                    : `Safe buffer: ${studentEval.bufferTheory} lectures`
+                }
+                icon={<BookOpen className="h-5 w-5" />}
+              />
+              <StatCard
+                label="Practicals"
+                value={`${selectedStudent.counts.practicalAttended}/${selectedStudent.counts.practicalTotal}`}
+                hint={
+                  studentEval.lecturesNeededPractical > 0
+                    ? `Attend next ${studentEval.lecturesNeededPractical} to hit ${policy.requiredPracticalPct}%`
+                    : `Safe buffer: ${studentEval.bufferPractical} labs`
+                }
+                icon={<ClipboardCheck className="h-5 w-5" />}
+              />
+              <StatCard
+                label="Pending Fees"
+                value={`₹${(selectedStudent.feesTotal - selectedStudent.feesPaid).toLocaleString('en-IN')}`}
+                hint={`Paid ₹${selectedStudent.feesPaid.toLocaleString('en-IN')} of ₹${selectedStudent.feesTotal.toLocaleString('en-IN')}`}
+                icon={<Wallet className="h-5 w-5" />}
+                tone="amber"
+              />
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              {/* Notices */}
+              <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+                <div className="flex items-center gap-2">
+                  <Bell className="h-4 w-4 text-slate-600" />
+                  <h2 className="text-sm font-semibold text-slate-900">Notices &amp; Assignments</h2>
+                </div>
+                <div className="mt-4 space-y-3">
+                  {INITIAL_NOTICES.map((notice) => (
+                    <div key={notice.id} className="rounded-lg border border-slate-100 bg-slate-50 p-3.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded bg-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                          {notice.category}
+                        </span>
+                        <span className="text-[11px] text-slate-500">{notice.date}</span>
+                      </div>
+                      <p className="mt-2 text-sm font-medium text-slate-900">{notice.title}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {notice.subject} • {notice.postedBy}
+                        {notice.dueDate ? ` • Due ${notice.dueDate}` : ''}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Document Vault */}
+              <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-slate-600" />
+                  <h2 className="text-sm font-semibold text-slate-900">Document Vault</h2>
+                </div>
+                <div className="mt-4 divide-y divide-slate-100">
+                  {INITIAL_DOCUMENTS.map((doc) => (
+                    <div key={doc.id} className="flex items-center justify-between py-3">
+                      <div>
+                        <p className="text-sm font-medium text-slate-900">{doc.name}</p>
+                        <p className="text-xs text-slate-500">
+                          {doc.category} • {doc.size} • {doc.uploadedAt}
+                        </p>
+                      </div>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          doc.verified
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-amber-50 text-amber-700'
+                        }`}
+                      >
+                        {doc.verified ? 'Verified' : 'Pending'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        )}
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
 }
 
-export default App
+export default App;
