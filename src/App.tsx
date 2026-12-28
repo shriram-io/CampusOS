@@ -6,7 +6,6 @@ import {
   Building2,
   CheckCircle2,
   ClipboardCheck,
-  FileText,
   GraduationCap,
   Search,
   LogOut,
@@ -653,6 +652,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 
