@@ -69,7 +69,7 @@ export function App() {
       ...prev,
       ...Object.fromEntries(newStudents.map((s) => [s.id, 'present' as AttendanceStatus])),
     }));
-    setToast(Imported  students into SY-CSE-A.);
+    setToast(`Imported ${newStudents.length} students into SY-CSE-A.`);
     setTimeout(() => setToast(null), 3000);
   };
 
@@ -583,6 +583,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 
