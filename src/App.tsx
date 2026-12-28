@@ -18,6 +18,7 @@ import { SiteFooter } from './components/SiteFooter';
 import { LoginScreen } from './features/auth/LoginScreen';
 import { WhatIfSimulator } from './features/attendance/WhatIfSimulator';
 import { LeaveRequestPanel, type LeaveRequest } from './features/attendance/LeaveRequestPanel';
+import { BulkImportBar } from './features/attendance/BulkImportBar';
 import { exportBatchCsv } from './lib/csvUtils';
 import { StatCard } from './components/StatCard';
 import { calculateAttendance } from './lib/attendanceEngine';
@@ -61,6 +62,16 @@ export function App() {
       status: 'pending',
     },
   ]);
+
+  const handleBulkImport = (newStudents: StudentRecord[]) => {
+    setStudents((prev) => [...prev, ...newStudents]);
+    setMarks((prev) => ({
+      ...prev,
+      ...Object.fromEntries(newStudents.map((s) => [s.id, 'present' as AttendanceStatus])),
+    }));
+    setToast(Imported  students into SY-CSE-A.);
+    setTimeout(() => setToast(null), 3000);
+  };
 
   const handleLeaveSubmit = (req: Omit<LeaveRequest, 'id' | 'status'>) => {
     const newReq: LeaveRequest = {
@@ -307,13 +318,16 @@ export function App() {
               <div className="border-b border-slate-200 px-6 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="text-sm font-semibold text-slate-900">Batch Attendance &amp; Fee Ledger</h2>
-                  <button
+                  <div className="flex flex-wrap items-center gap-2">
+                    <BulkImportBar onImport={handleBulkImport} />
+                    <button
                     onClick={() => exportBatchCsv(students, policy)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Export CSV
                   </button>
+                  </div>
                 </div>
               </div>
               <div className="overflow-x-auto">
@@ -569,6 +583,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 
