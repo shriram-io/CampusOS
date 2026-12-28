@@ -56,7 +56,7 @@ export function App() {
 
   const handleUploadDocument = (doc: (typeof INITIAL_DOCUMENTS)[number]) => {
     setDocuments((prev) => [doc, ...prev]);
-    setToast(Uploaded  (Pending HOD verification).);
+    setToast(`Uploaded ${doc.name} (Pending HOD verification).`);
     setTimeout(() => setToast(null), 3000);
   };
 
@@ -653,6 +653,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 
