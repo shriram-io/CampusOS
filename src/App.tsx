@@ -20,6 +20,7 @@ import { LoginScreen } from './features/auth/LoginScreen';
 import { WhatIfSimulator } from './features/attendance/WhatIfSimulator';
 import { SubjectBreakdown } from './features/attendance/SubjectBreakdown';
 import { DocumentVaultPanel } from './features/documents/DocumentVaultPanel';
+import { NoticesPanel, type NoticeItem } from './features/notices/NoticesPanel';
 import { LeaveRequestPanel, type LeaveRequest } from './features/attendance/LeaveRequestPanel';
 import { BulkImportBar } from './features/attendance/BulkImportBar';
 import { exportBatchCsv } from './lib/csvUtils';
@@ -52,6 +53,36 @@ export function App() {
   );
   const [toast, setToast] = useState<string | null>(null);
   const [documents, setDocuments] = useState(INITIAL_DOCUMENTS);
+  const [notices, setNotices] = useState<NoticeItem[]>([
+    {
+      id: 'n-1',
+      title: 'SY-CSE-A Practical Submission Deadline',
+      category: 'Assignment',
+      author: 'HOD Office',
+      date: '2026-12-28',
+      body: 'Submit Data Structures lab journals before Friday 4:00 PM.',
+    },
+    {
+      id: 'n-2',
+      title: 'Minimum 75% Attendance Policy Reminder',
+      category: 'Circular',
+      author: 'HOD Office',
+      date: '2026-12-26',
+      body: 'Verify your Theory and Practical percentages before end-sem form filling.',
+    },
+  ]);
+
+  const handleAddNotice = (notice: NoticeItem) => {
+    setNotices((prev) => [notice, ...prev]);
+    setToast('Posted notice: ' + notice.title);
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const handleDeleteNotice = (id: string) => {
+    setNotices((prev) => prev.filter((n) => n.id !== id));
+    setToast('Notice removed.');
+    setTimeout(() => setToast(null), 3000);
+  };
 
   const handleUploadDocument = (doc: (typeof INITIAL_DOCUMENTS)[number]) => {
     setDocuments((prev) => [doc, ...prev]);
@@ -472,6 +503,8 @@ export function App() {
               onVerify={handleVerifyDocument}
               onDelete={handleDeleteDocument}
             />
+
+            <NoticesPanel role="hod" notices={notices} onAdd={handleAddNotice} onDelete={handleDeleteNotice} />
           </div>
         )}
 
@@ -641,6 +674,8 @@ export function App() {
                 documents={documents}
                 onUpload={handleUploadDocument}
               />
+
+              <NoticesPanel role="student" notices={notices} />
             </div>
           </div>
         )}
@@ -652,6 +687,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 
