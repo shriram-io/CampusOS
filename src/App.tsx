@@ -1,4 +1,6 @@
-﻿import { useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
+import { fetchLiveStudents } from './lib/roster';
+import { isSupabaseConfigured } from './lib/supabase';
 import {
   AlertCircle,
   Bell,
@@ -51,6 +53,21 @@ export function App() {
   const [instituteMode, setInstituteMode] = useState<InstituteMode>('college');
   const [policy, setPolicy] = useState<AttendancePolicy>(DEFAULT_POLICY);
   const [students, setStudents] = useState<StudentRecord[]>(INITIAL_STUDENTS);
+  useEffect(() => {
+  if (!isSupabaseConfigured || !role) return;
+
+  let cancelled = false;
+  (async () => {
+    const liveStudents = await fetchLiveStudents();
+    if (cancelled || liveStudents.length === 0) return;
+
+    setStudents(liveStudents as any);
+  })();
+
+  return () => {
+    cancelled = true;
+  };
+}, [role]);
   const [sessionType, setSessionType] = useState<SessionType>('theory');
   const [marks, setMarks] = useState<Record<string, AttendanceStatus>>(() =>
     Object.fromEntries(INITIAL_STUDENTS.map((s) => [s.id, 'present']))
@@ -781,16 +798,6 @@ export function App() {
 }
 
 export default App;
-
-
-
-
-
-
-
-
-
-
 
 
 
