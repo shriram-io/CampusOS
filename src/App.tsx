@@ -21,6 +21,8 @@ import { WhatIfSimulator } from './features/attendance/WhatIfSimulator';
 import { SubjectBreakdown } from './features/attendance/SubjectBreakdown';
 import { DocumentVaultPanel } from './features/documents/DocumentVaultPanel';
 import { NoticesPanel, type NoticeItem } from './features/notices/NoticesPanel';
+import { ClassAssignmentMatrix } from './features/hod/ClassAssignmentMatrix';
+import { FeesLedgerPanel, type FeePayment } from './features/fees/FeesLedgerPanel';
 import { LeaveRequestPanel, type LeaveRequest } from './features/attendance/LeaveRequestPanel';
 import { BulkImportBar } from './features/attendance/BulkImportBar';
 import { exportBatchCsv } from './lib/csvUtils';
@@ -53,6 +55,29 @@ export function App() {
   );
   const [toast, setToast] = useState<string | null>(null);
   const [documents, setDocuments] = useState(INITIAL_DOCUMENTS);
+  const [feePayments, setFeePayments] = useState<FeePayment[]>([
+    {
+      id: 'fp-1',
+      receiptNo: 'RCPT-2026-001',
+      amount: 45000,
+      paidOn: '2026-08-12',
+      note: 'Semester I tuition installment',
+    },
+    {
+      id: 'fp-2',
+      receiptNo: 'RCPT-2026-002',
+      amount: 15000,
+      paidOn: '2026-10-05',
+      note: 'Lab & exam fee installment',
+    },
+  ]);
+
+  const handleAddFeePayment = (payment: Omit<FeePayment, 'id'>) => {
+    setFeePayments((prev) => [...prev, { ...payment, id: 'fp-' + Date.now() }]);
+    setToast('Recorded payment: ' + payment.receiptNo);
+    setTimeout(() => setToast(null), 3000);
+  };
+
   const [notices, setNotices] = useState<NoticeItem[]>([
     {
       id: 'n-1',
@@ -521,6 +546,16 @@ export function App() {
             />
 
             <NoticesPanel role="hod" notices={notices} onAdd={handleAddNotice} onDelete={handleDeleteNotice} />
+
+            <ClassAssignmentMatrix />
+
+            <FeesLedgerPanel
+              role="hod"
+              studentName={selectedStudent.name}
+              totalFee={selectedStudent.feesTotal}
+              payments={feePayments}
+              onAddPayment={handleAddFeePayment}
+            />
           </div>
         )}
 
@@ -692,6 +727,13 @@ export function App() {
               />
 
               <NoticesPanel role="student" notices={notices} />
+
+              <FeesLedgerPanel
+                role="student"
+                studentName={selectedStudent.name}
+                totalFee={selectedStudent.feesTotal}
+                payments={feePayments}
+              />
             </div>
           </div>
         )}
@@ -703,6 +745,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 
