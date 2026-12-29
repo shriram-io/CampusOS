@@ -16,7 +16,7 @@ import {
 import { Download } from 'lucide-react';
 import { SiteFooter } from './components/SiteFooter';
 import { PrivacyPolicyPage, TermsOfServicePage, NotFoundPage } from './components/LegalPages';
-import { LoginScreen } from './features/auth/LoginScreen';
+import { OtpAuthScreen } from './components/OtpAuthScreen';
 import { WhatIfSimulator } from './features/attendance/WhatIfSimulator';
 import { SubjectBreakdown } from './features/attendance/SubjectBreakdown';
 import { DocumentVaultPanel } from './features/documents/DocumentVaultPanel';
@@ -318,10 +318,15 @@ export function App() {
 
   if (!role) {
     return (
-      <LoginScreen
-        instituteMode={instituteMode}
-        onModeChange={setInstituteMode}
-        onLogin={(selectedRole) => setRole(selectedRole)}
+      <OtpAuthScreen
+        onAuthenticated={({ role: nextRole, fullName, newStudent }) => {
+          if (newStudent) {
+            setStudents((prev) => [newStudent, ...prev]);
+            setToast(`Welcome ${fullName}! Added to HOD student roster.`);
+            setTimeout(() => setToast(null), 4000);
+          }
+          setRole(nextRole);
+        }}
       />
     );
   }
@@ -776,6 +781,8 @@ export function App() {
 }
 
 export default App;
+
+
 
 
 
