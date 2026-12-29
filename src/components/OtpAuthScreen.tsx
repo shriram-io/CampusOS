@@ -19,8 +19,7 @@ export function OtpAuthScreen({ onAuthenticated }: OtpAuthScreenProps) {
   const [mode, setMode] = useState<AuthMode>('login');
   const [signupStep, setSignupStep] = useState<SignupStep>('details');
 
-  const [role, setRole] = useState<UserRole>('student');
-  const [identifier, setIdentifier] = useState(''); // email or username
+  const [identifier, setIdentifier] = useState(''); // email
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
 
@@ -39,12 +38,12 @@ export function OtpAuthScreen({ onAuthenticated }: OtpAuthScreenProps) {
     setInfo(null);
   };
 
-  // --- LOGIN (Email/Username + Password, NO OTP) ---
+  // --- LOGIN (Strictly verified against Supabase profiles.role) ---
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     resetMessages();
     if (!identifier.trim() || !password) {
-      setError('Enter your email/username and password.');
+      setError('Enter your email and password.');
       return;
     }
 
@@ -59,36 +58,41 @@ export function OtpAuthScreen({ onAuthenticated }: OtpAuthScreenProps) {
           setError(signInErr?.message ?? 'Invalid email or password.');
           return;
         }
-        const { data: profile } = await supabase
+
+        const { data: profile, error: profileErr } = await supabase
           .from('profiles')
-          .select('role, full_name')
+          .select('role, full_name, onboarding_complete')
           .eq('id', data.user.id)
-          .maybeSingle();
+          .single();
+
+        if (profileErr || !profile?.role) {
+  console.error('PROFILE VERIFY ERROR:', { profileErr, profile, userId: data.user.id });
+  await supabase.auth.signOut();
+  setError(profileErr?.message || `No role found for user ID ${data.user.id}`);
+  return;
+}
+
+        const verifiedRole = profile.role as UserRole;
+        if (!['student', 'faculty', 'hod'].includes(verifiedRole)) {
+          await supabase.auth.signOut();
+          setError('Invalid role assigned to this account.');
+          return;
+        }
 
         onAuthenticated({
-          role: (profile?.role as UserRole) ?? role,
-          fullName: profile?.full_name || identifier.trim(),
+          role: verifiedRole,
+          fullName: profile.full_name || data.user.email || identifier.trim(),
           email: data.user.email ?? identifier.trim(),
         });
       } else {
-        // Local Demo Mode
-        onAuthenticated({
-          role,
-          fullName:
-            role === 'hod'
-              ? 'Dr. R. Deshmukh (HOD)'
-              : role === 'faculty'
-              ? 'Prof. S. Nair'
-              : identifier.trim().split('@')[0] || 'Student',
-          email: identifier.trim(),
-        });
+        setError('Supabase is not configured. Check your .env file.');
       }
     } finally {
       setLoading(false);
     }
   };
 
-  // --- SIGNUP STEP 1: Create account & send OTP ---
+  // --- SIGNUP STEP 1: Create student account & send 6-digit OTP ---
   const handleSignupStart = async (e: React.FormEvent) => {
     e.preventDefault();
     resetMessages();
@@ -109,16 +113,16 @@ export function OtpAuthScreen({ onAuthenticated }: OtpAuthScreenProps) {
           return;
         }
         setInfo('6-digit OTP sent to ' + identifier.trim() + '. Check your inbox.');
+        setSignupStep('otp');
       } else {
-        setInfo('Demo Mode active: use any 6-digit OTP (e.g., 123456) to verify signup.');
+        setError('Supabase is not configured. Check your .env file.');
       }
-      setSignupStep('otp');
     } finally {
       setLoading(false);
     }
   };
 
-  // --- SIGNUP STEP 2: Verify OTP ---
+  // --- SIGNUP STEP 2: Verify OTP (Always proceeds to student onboarding) ---
   const handleVerifySignupOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     resetMessages();
@@ -141,15 +145,8 @@ export function OtpAuthScreen({ onAuthenticated }: OtpAuthScreenProps) {
         }
       }
 
-      if (role === 'student') {
-        setSignupStep('onboarding');
-      } else {
-        onAuthenticated({
-          role,
-          fullName: identifier.trim().split('@')[0],
-          email: identifier.trim(),
-        });
-      }
+      // Public sign-ups are always students; HOD/Faculty are assigned in Supabase
+      setSignupStep('onboarding');
     } finally {
       setLoading(false);
     }
@@ -166,7 +163,7 @@ export function OtpAuthScreen({ onAuthenticated }: OtpAuthScreenProps) {
 
     setLoading(true);
     try {
-      const studentId = `stu-${Date.now()}`;
+      let studentId = `stu-${Date.now()}`;
       if (isSupabaseConfigured && supabase) {
         const { data: authData } = await supabase.auth.getUser();
         const userId = authData.user?.id;
@@ -175,16 +172,19 @@ export function OtpAuthScreen({ onAuthenticated }: OtpAuthScreenProps) {
           setSignupStep('details');
           return;
         }
+        studentId = userId;
 
-        const { error: profileErr } = await supabase.from('profiles').upsert({
-          id: userId,
-          email: identifier.trim(),
-          full_name: fullName.trim(),
-          role: 'student',
-          roll_no: rollNo.trim().toUpperCase(),
-          phone: phone.trim(),
-          onboarding_complete: true,
-        });
+        // Only update non-role columns (role is locked to 'student' by DB trigger)
+        const { error: profileErr } = await supabase
+          .from('profiles')
+          .update({
+            full_name: fullName.trim(),
+            roll_no: rollNo.trim().toUpperCase(),
+            phone: phone.trim(),
+            onboarding_complete: true,
+          })
+          .eq('id', userId);
+
         if (profileErr) {
           setError(profileErr.message);
           return;
@@ -234,7 +234,7 @@ export function OtpAuthScreen({ onAuthenticated }: OtpAuthScreenProps) {
           <div>
             <h1 className="text-base font-semibold text-slate-900">CampusOS</h1>
             <p className="text-xs text-slate-500">
-              {mode === 'login' ? 'Sign in with email & password' : 'Create account with OTP verification'}
+              {mode === 'login' ? 'Sign in with your verified account' : 'Student registration with OTP'}
             </p>
           </div>
         </div>
@@ -264,7 +264,7 @@ export function OtpAuthScreen({ onAuthenticated }: OtpAuthScreenProps) {
               mode === 'signup' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
             }`}
           >
-            Sign Up
+            Student Sign Up
           </button>
         </div>
 
@@ -279,39 +279,19 @@ export function OtpAuthScreen({ onAuthenticated }: OtpAuthScreenProps) {
           </div>
         )}
 
-        {/* --- SIGN IN FORM (NO OTP) --- */}
+        {/* --- SIGN IN FORM (Role auto-detected from database) --- */}
         {mode === 'login' && (
           <form onSubmit={handleLogin} className="mt-5 space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-700">Workspace Role</label>
-              <div className="grid grid-cols-3 gap-2">
-                {(['student', 'faculty', 'hod'] as UserRole[]).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => setRole(r)}
-                    className={`min-h-[38px] rounded-lg border text-xs font-semibold capitalize transition ${
-                      role === r
-                        ? 'border-slate-900 bg-slate-900 text-white'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-700">Email / Username</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">Email Address</label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
-                  type="text"
+                  type="email"
                   required
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="student@college.edu"
+                  placeholder="you@college.edu"
                   className="min-h-[44px] w-full rounded-lg border border-slate-200 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-slate-900"
                 />
               </div>
@@ -337,33 +317,21 @@ export function OtpAuthScreen({ onAuthenticated }: OtpAuthScreenProps) {
               disabled={loading}
               className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-slate-900 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
             >
-              {loading ? 'Signing in...' : `Sign In as ${role.toUpperCase()}`}
+              {loading ? 'Verifying role...' : 'Sign In'}
               <ArrowRight className="h-4 w-4" />
             </button>
+
+            <p className="text-center text-[11px] text-slate-400">
+              Your workspace (Student, Faculty, or HOD) opens automatically based on your verified account role.
+            </p>
           </form>
         )}
 
-        {/* --- SIGN UP STEP 1: Email + Password --- */}
+        {/* --- SIGN UP STEP 1: Student Email + Password --- */}
         {mode === 'signup' && signupStep === 'details' && (
           <form onSubmit={handleSignupStart} className="mt-5 space-y-4">
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-700">Role</label>
-              <div className="grid grid-cols-3 gap-2">
-                {(['student', 'faculty', 'hod'] as UserRole[]).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => setRole(r)}
-                    className={`min-h-[38px] rounded-lg border text-xs font-semibold capitalize transition ${
-                      role === r
-                        ? 'border-slate-900 bg-slate-900 text-white'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+              New public accounts are created as <strong>Student</strong> accounts. Faculty and HOD roles are assigned by the administrator.
             </div>
 
             <div>
@@ -375,7 +343,7 @@ export function OtpAuthScreen({ onAuthenticated }: OtpAuthScreenProps) {
                   required
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="you@college.edu"
+                  placeholder="student@college.edu"
                   className="min-h-[44px] w-full rounded-lg border border-slate-200 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-slate-900"
                 />
               </div>

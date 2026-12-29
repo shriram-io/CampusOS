@@ -61,7 +61,23 @@ export function App() {
     const liveStudents = await fetchLiveStudents();
     if (cancelled || liveStudents.length === 0) return;
 
-    setStudents(liveStudents as any);
+    setStudents(
+  liveStudents.map((s) => ({
+    id: s.id,
+    rollNo: s.roll_no,
+    name: s.full_name,
+    email: s.email,
+    classId: s.classroom_id,
+    counts: {
+      theoryAttended: 0,
+      theoryTotal: 0,
+      practicalAttended: 0,
+      practicalTotal: 0,
+    },
+    feesTotal: s.fees_total,
+    feesPaid: s.fees_paid,
+  }))
+);
   })();
 
   return () => {
@@ -223,7 +239,7 @@ export function App() {
     setTimeout(() => setToast(null), 3000);
   };
 
-  const selectedStudent = students[1]; // Meera Kulkarni (borderline example)
+  const selectedStudent = students[1] ?? students[0]; // Meera Kulkarni (borderline example)
 
   const evaluated = useMemo(
     () =>
@@ -798,6 +814,8 @@ export function App() {
 }
 
 export default App;
+
+
 
 
 
