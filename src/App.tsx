@@ -563,6 +563,7 @@ export function App() {
 
         {/* FACULTY VIEW */}
         {role === 'faculty' && (
+          <div className="space-y-6">
             <LectureSheet
               students={students}
               onSubmitLecture={({ subjectCode, lectureDate, slot }) => {
@@ -570,7 +571,6 @@ export function App() {
                 setTimeout(() => setToast(null), 3500);
               }}
             />
-          <div className="space-y-6">
             <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
@@ -700,7 +700,7 @@ export function App() {
                   ? 'border-amber-200 bg-amber-50 text-amber-900'
                   : 'border-rose-200 bg-rose-50 text-rose-900';
               return (
-                <div className={ounded-xl border px-4 py-3 text-xs }>
+                <div className={`rounded-xl border px-4 py-3 text-xs ${bannerStyle}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-semibold">
                       Eligibility Status: {elig.label} ({elig.percentage}%)
