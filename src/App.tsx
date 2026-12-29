@@ -692,7 +692,7 @@ export function App() {
             {(() => {
               const totalAttended = selectedStudent.counts.theoryAttended + selectedStudent.counts.practicalAttended;
               const totalConducted = selectedStudent.counts.theoryTotal + selectedStudent.counts.practicalTotal;
-              const elig = computeEligibility(totalAttended, totalConducted, policy.minOverallPct ?? 75);
+              const elig = computeEligibility(totalAttended, totalConducted, 75);
               const bannerStyle =
                 elig.band === 'safe'
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
@@ -776,6 +776,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 
