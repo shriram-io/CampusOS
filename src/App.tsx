@@ -23,6 +23,8 @@ import { DocumentVaultPanel } from './features/documents/DocumentVaultPanel';
 import { NoticesPanel, type NoticeItem } from './features/notices/NoticesPanel';
 import { ClassAssignmentMatrix } from './features/hod/ClassAssignmentMatrix';
 import { FeesLedgerPanel, type FeePayment } from './features/fees/FeesLedgerPanel';
+import { LectureSheet } from './features/attendance/LectureSheet';
+import { computeEligibility } from './lib/eligibility';
 import { LeaveRequestPanel, type LeaveRequest } from './features/attendance/LeaveRequestPanel';
 import { BulkImportBar } from './features/attendance/BulkImportBar';
 import { exportBatchCsv } from './lib/csvUtils';
@@ -561,6 +563,13 @@ export function App() {
 
         {/* FACULTY VIEW */}
         {role === 'faculty' && (
+            <LectureSheet
+              students={students}
+              onSubmitLecture={({ subjectCode, lectureDate, slot }) => {
+                setToast('Saved ' + subjectCode + ' (' + lectureDate + ', ' + slot + ')');
+                setTimeout(() => setToast(null), 3500);
+              }}
+            />
           <div className="space-y-6">
             <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-4">
@@ -680,6 +689,28 @@ export function App() {
               />
             </div>
 
+            {(() => {
+              const totalAttended = selectedStudent.counts.theoryAttended + selectedStudent.counts.practicalAttended;
+              const totalConducted = selectedStudent.counts.theoryTotal + selectedStudent.counts.practicalTotal;
+              const elig = computeEligibility(totalAttended, totalConducted, policy.minOverallPct ?? 75);
+              const bannerStyle =
+                elig.band === 'safe'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  : elig.band === 'borderline'
+                  ? 'border-amber-200 bg-amber-50 text-amber-900'
+                  : 'border-rose-200 bg-rose-50 text-rose-900';
+              return (
+                <div className={ounded-xl border px-4 py-3 text-xs }>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold">
+                      Eligibility Status: {elig.label} ({elig.percentage}%)
+                    </span>
+                    <span className="tabular-nums font-medium">{elig.actionMessage}</span>
+                  </div>
+                </div>
+              );
+            })()}
+
             <SubjectBreakdown policy={policy} />
 
             <WhatIfSimulator baseCounts={selectedStudent.counts} policy={policy} />
@@ -745,6 +776,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 
