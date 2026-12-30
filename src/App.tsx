@@ -24,6 +24,7 @@ import { SubjectBreakdown } from './features/attendance/SubjectBreakdown';
 import { DocumentVaultPanel } from './features/documents/DocumentVaultPanel';
 import { NoticesPanel, type NoticeItem } from './features/notices/NoticesPanel';
 import { ClassAssignmentMatrix } from './features/hod/ClassAssignmentMatrix';
+import { StaffInvitePanel } from './features/hod/StaffInvitePanel';
 import { FeesLedgerPanel, type FeePayment } from './features/fees/FeesLedgerPanel';
 import { LectureSheet } from './features/attendance/LectureSheet';
 import { computeEligibility } from './lib/eligibility';
@@ -589,6 +590,8 @@ export function App() {
 
             <ClassAssignmentMatrix />
 
+            <StaffInvitePanel />
+
             <FeesLedgerPanel
               role="hod"
               studentName={selectedStudent.name}
@@ -814,6 +817,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 
