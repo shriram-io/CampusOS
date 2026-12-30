@@ -1,8 +1,9 @@
 ﻿import { useEffect, useState } from 'react';
-import { MailPlus, ShieldCheck, Users } from 'lucide-react';
+import { MailPlus, ShieldCheck, Trash2, Users } from 'lucide-react';
 import {
   fetchStaffInvitesFromDb,
   inviteStaffByEmail,
+  removeStaffInvite,
   type StaffInviteRow,
 } from '../../lib/staff';
 
@@ -12,6 +13,7 @@ export function StaffInvitePanel() {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<'faculty' | 'hod'>('faculty');
   const [loading, setLoading] = useState(false);
+  const [removingId, setRemovingId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
@@ -43,6 +45,25 @@ export function StaffInvitePanel() {
     setMessage({
       type: 'ok',
       text: `${invite.full_name} (${invite.email}) is now authorized as ${invite.role.toUpperCase()}.`,
+    });
+  };
+
+  const handleRemove = async (inv: StaffInviteRow) => {
+    setMessage(null);
+    setRemovingId(inv.id);
+
+    const { error } = await removeStaffInvite(inv.id);
+    setRemovingId(null);
+
+    if (error) {
+      setMessage({ type: 'err', text: error });
+      return;
+    }
+
+    setInvites((prev) => prev.filter((i) => i.id !== inv.id));
+    setMessage({
+      type: 'ok',
+      text: `Removed ${inv.full_name} (${inv.email}) from the authorized staff list.`,
     });
   };
 
@@ -112,7 +133,8 @@ export function StaffInvitePanel() {
               <tr>
                 <th className="py-2 pr-3 font-medium">Name</th>
                 <th className="py-2 pr-3 font-medium">Email</th>
-                <th className="py-2 font-medium">Role</th>
+                <th className="py-2 pr-3 font-medium">Role</th>
+                <th className="py-2 text-right font-medium">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -120,11 +142,22 @@ export function StaffInvitePanel() {
                 <tr key={inv.id}>
                   <td className="py-2 pr-3 font-medium text-slate-800">{inv.full_name}</td>
                   <td className="py-2 pr-3 text-slate-600">{inv.email}</td>
-                  <td className="py-2">
+                  <td className="py-2 pr-3">
                     <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold uppercase text-blue-900">
                       <ShieldCheck className="h-3 w-3" />
                       {inv.role}
                     </span>
+                  </td>
+                  <td className="py-2 text-right">
+                    <button
+                      type="button"
+                      onClick={() => handleRemove(inv)}
+                      disabled={removingId === inv.id}
+                      className="inline-flex items-center justify-center rounded-md p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                      title="Remove faculty invite"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </td>
                 </tr>
               ))}

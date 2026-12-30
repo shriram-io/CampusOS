@@ -1,4 +1,5 @@
-﻿import { useState } from 'react';
+﻿import { useEffect, useState } from 'react';
+import { fetchStaffInvitesFromDb } from '../../lib/staff';
 import { BookOpen, Plus, ShieldCheck, Trash2, Users } from 'lucide-react';
 
 export interface ClassRecord {
@@ -25,6 +26,24 @@ const AVAILABLE_TEACHERS = [
 ];
 
 export function ClassAssignmentMatrix() {
+  const [teachers, setTeachers] = useState<string[]>(AVAILABLE_TEACHERS);
+
+  useEffect(() => {
+    let active = true;
+    fetchStaffInvitesFromDb().then((invites) => {
+      if (!active || invites.length === 0) return;
+      const liveNames = invites
+        .filter((i) => i.role === 'faculty')
+        .map((i) => i.full_name);
+      if (liveNames.length > 0) {
+        setTeachers(Array.from(new Set([...liveNames, ...AVAILABLE_TEACHERS])));
+        setTeacherName(liveNames[0]);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [classes, setClasses] = useState<ClassRecord[]>([
     {
       id: 'cls-se-cse-a',
@@ -73,7 +92,8 @@ export function ClassAssignmentMatrix() {
   const [selectedClassId, setSelectedClassId] = useState('cls-se-cse-a');
   const [subjectCode, setSubjectCode] = useState('');
   const [subjectName, setSubjectName] = useState('');
-  const [teacherName, setTeacherName] = useState(AVAILABLE_TEACHERS[0]);
+  const [teacherName, setTeacherName] = useState(teachers[0]);
+  const [subjectError, setSubjectError] = useState<string | null>(null);
 
   const handleAddClass = (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,14 +112,34 @@ export function ClassAssignmentMatrix() {
 
   const handleAddSubject = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!subjectCode.trim() || !subjectName.trim() || !selectedClassId) return;
+    if (!selectedClassId) {
+      setSubjectError('Please select a class first.');
+      return;
+    }
+    if (!subjectName.trim()) {
+      setSubjectError('Please enter a subject name before assigning.');
+      return;
+    }
+    setSubjectError(null);
+
+    const name = subjectName.trim();
+    const code =
+      subjectCode.trim().toUpperCase() ||
+      name
+        .split(/\s+/)
+        .map((w) => w[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 4) ||
+      'SUB';
+
     setSubjects((prev) => [
       ...prev,
       {
         id: `sub-${Date.now()}`,
         classId: selectedClassId,
-        code: subjectCode.trim().toUpperCase(),
-        name: subjectName.trim(),
+        code,
+        name,
         teacherName,
       },
     ]);
@@ -201,13 +241,13 @@ export function ClassAssignmentMatrix() {
           type="text"
           value={subjectCode}
           onChange={(e) => setSubjectCode(e.target.value)}
-          placeholder="Code (CS304)"
+          placeholder="Code (optional)"
           className="w-28 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-slate-900"
         />
         <input
           type="text"
           value={subjectName}
-          onChange={(e) => setSubjectName(e.target.value)}
+          onChange={(e) => { setSubjectName(e.target.value); if (subjectError) setSubjectError(null); }}
           placeholder="Subject name"
           className="min-w-[160px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-slate-900"
         />
@@ -216,7 +256,7 @@ export function ClassAssignmentMatrix() {
           onChange={(e) => setTeacherName(e.target.value)}
           className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 outline-none"
         >
-          {AVAILABLE_TEACHERS.map((t) => (
+          {teachers.map((t) => (
             <option key={t} value={t}>
               {t}
             </option>
@@ -230,6 +270,9 @@ export function ClassAssignmentMatrix() {
           Assign
         </button>
       </form>
+      {subjectError && (
+        <p className="mt-2 text-xs font-medium text-rose-600">{subjectError}</p>
+      )}
 
       {/* Active Assignments Table */}
       <div className="mt-3 divide-y divide-slate-100">
@@ -264,3 +307,7 @@ export function ClassAssignmentMatrix() {
     </section>
   );
 }
+
+
+
+

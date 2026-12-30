@@ -56,3 +56,18 @@ export async function inviteStaffByEmail(
 
   return { invite: data as StaffInviteRow, error: null };
 }
+
+export async function removeStaffInvite(
+  id: string
+): Promise<{ error: string | null }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { error: 'Supabase is not configured.' };
+  }
+
+  const { error } = await supabase
+    .from('staff_invites')
+    .delete()
+    .eq('id', id);
+
+  return { error: error ? error.message : null };
+}

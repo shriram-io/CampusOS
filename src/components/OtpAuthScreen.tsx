@@ -21,6 +21,10 @@ export function OtpAuthScreen({ onAuthenticated }: OtpAuthScreenProps) {
 
   const [identifier, setIdentifier] = useState(''); // email
   const [password, setPassword] = useState('');
+  const [joinCode, setJoinCode] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('code')?.toUpperCase() ?? '';
+  });
   const [otp, setOtp] = useState('');
 
   // First-time student onboarding fields
@@ -107,6 +111,11 @@ export function OtpAuthScreen({ onAuthenticated }: OtpAuthScreenProps) {
         const { error: signUpErr } = await supabase.auth.signUp({
           email: identifier.trim(),
           password,
+          options: {
+            data: {
+              join_code: joinCode.trim().toUpperCase(),
+            },
+          },
         });
         if (signUpErr) {
           setError(signUpErr.message);
@@ -332,6 +341,18 @@ export function OtpAuthScreen({ onAuthenticated }: OtpAuthScreenProps) {
           <form onSubmit={handleSignupStart} className="mt-5 space-y-4">
             <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
               New public accounts are created as <strong>Student</strong> accounts. Faculty and HOD roles are assigned by the administrator.
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                College / Class Join Code <span className="text-slate-400">(optional)</span>
+              </label>
+              <input
+                type="text"
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                placeholder="e.g., CAMPUS-2026"
+                className="min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs uppercase text-slate-900 outline-none focus:border-slate-900"
+              />
             </div>
 
             <div>

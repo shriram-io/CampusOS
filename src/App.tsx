@@ -10,7 +10,7 @@ import {
   ClipboardCheck,
   GraduationCap,
   Search,
-  LogOut,
+  LogOut, User,
   ShieldCheck,
   Users,
   Wallet,
@@ -25,6 +25,8 @@ import { DocumentVaultPanel } from './features/documents/DocumentVaultPanel';
 import { NoticesPanel, type NoticeItem } from './features/notices/NoticesPanel';
 import { ClassAssignmentMatrix } from './features/hod/ClassAssignmentMatrix';
 import { StaffInvitePanel } from './features/hod/StaffInvitePanel';
+import { InstitutionSettingsPanel } from './features/hod/InstitutionSettingsPanel';
+import { ProfileSettingsModal } from './components/ProfileSettingsModal';
 import { FeesLedgerPanel, type FeePayment } from './features/fees/FeesLedgerPanel';
 import { LectureSheet } from './features/attendance/LectureSheet';
 import { computeEligibility } from './lib/eligibility';
@@ -50,6 +52,7 @@ import type {
 } from './types';
 
 export function App() {
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [role, setRole] = useState<UserRole | null>(null);
   const [instituteMode, setInstituteMode] = useState<InstituteMode>('college');
   const [policy, setPolicy] = useState<AttendancePolicy>(DEFAULT_POLICY);
@@ -403,6 +406,14 @@ export function App() {
               {role}
             </span>
             <button
+              type="button"
+              onClick={() => setIsProfileOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              <User className="h-3.5 w-3.5" />
+              Edit Profile
+            </button>
+            <button
               onClick={() => setRole(null)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
             >
@@ -591,6 +602,8 @@ export function App() {
             <ClassAssignmentMatrix />
 
             <StaffInvitePanel />
+
+            <InstitutionSettingsPanel />
 
             <FeesLedgerPanel
               role="hod"
@@ -812,11 +825,21 @@ export function App() {
       </main>
 
       <SiteFooter onNavigate={setLegalPage} />
+      <ProfileSettingsModal
+        isOpen={isProfileOpen}
+        onClose={() => setIsProfileOpen(false)}
+        role={role}
+        userEmail=""
+      />
     </div>
   );
 }
 
 export default App;
+
+
+
+
 
 
 
