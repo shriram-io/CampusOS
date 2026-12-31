@@ -26,7 +26,7 @@ export async function fetchAttendanceSessionsByDate(
       id,
       classroom_id,
       subject_name,
-      faculty_name, profiles:created_by ( full_name ),
+      faculty_name,
       session_date,
       lecture_slot,
       present_count,
@@ -48,7 +48,7 @@ export async function fetchAttendanceSessionsByDate(
     classroom_name: row.classes?.name ?? row.classroom_id,
     year_level: row.classes?.year_level ?? '1st Year',
     subject_name: row.subject_name,
-    faculty_name: (row.profiles?.full_name || row.faculty_name), profiles:created_by ( full_name ),
+    faculty_name: (row.profiles?.full_name || row.faculty_name),
     session_date: row.session_date,
     lecture_slot: row.lecture_slot,
     present_count: Number(row.present_count ?? 0),
@@ -56,5 +56,6 @@ export async function fetchAttendanceSessionsByDate(
     created_at: row.created_at,
   }));
 }
+
 
 

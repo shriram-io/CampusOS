@@ -108,6 +108,9 @@ export function ClassAssignmentMatrix() {
           name: r.name,
           year: r.year_level,
           division: r.name.split('-').pop() ?? 'A',
+          semester: 'Sem 3',
+          academicYear: '2026-27',
+          minAttendancePct: 75,
         }))
       );
       setSelectedClassId((prev) => prev || rows[0].id);
@@ -142,7 +145,7 @@ useEffect(() => {
 
   const handleAddClass = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanName = newClassName.trim();
+    const cleanName = className.trim();
     if (!cleanName) return;
 
     const { item, error } = await createInstitutionClass(cleanName, '2nd Year');
@@ -161,11 +164,14 @@ useEffect(() => {
           name: item.name,
           year: item.year_level,
           division: item.name.split('-').pop() ?? 'A',
+          semester: 'Sem 3',
+          academicYear: '2026-27',
+          minAttendancePct: 75,
         },
       ];
     });
     setSelectedClassId(item.id);
-    setNewClassName('');
+    setClassName('');
   };
 
   const handleAddSubject = async (e: React.FormEvent) => {
@@ -390,6 +396,8 @@ useEffect(() => {
     </section>
   );
 }
+
+
 
 
 
