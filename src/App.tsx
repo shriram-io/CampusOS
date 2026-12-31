@@ -1,8 +1,9 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
 import { fetchLiveStudents } from './lib/roster';
-import { isSupabaseConfigured } from './lib/supabase';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
 import {
   AlertCircle,
+  
   Bell,
   BookOpen,
   Building2,
@@ -26,6 +27,7 @@ import { NoticesPanel, type NoticeItem } from './features/notices/NoticesPanel';
 import { ClassAssignmentMatrix } from './features/hod/ClassAssignmentMatrix';
 import { StaffInvitePanel } from './features/hod/StaffInvitePanel';
 import { InstitutionSettingsPanel } from './features/hod/InstitutionSettingsPanel';
+import { DailyAttendanceOverview } from './features/hod/DailyAttendanceOverview';
 import { ProfileSettingsModal } from './components/ProfileSettingsModal';
 import { FeesLedgerPanel, type FeePayment } from './features/fees/FeesLedgerPanel';
 import { LectureSheet } from './features/attendance/LectureSheet';
@@ -55,8 +57,34 @@ export function App() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [role, setRole] = useState<UserRole | null>(null);
   const [instituteMode, setInstituteMode] = useState<InstituteMode>('college');
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    let active = true;
+    (async () => {
+      const { data: authData } = await supabase.auth.getUser();
+      const userId = authData.user?.id;
+      if (!userId || !active) return;
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('institution_id')
+        .eq('id', userId)
+        .maybeSingle();
+      if (!profile?.institution_id || !active) return;
+      const { data: inst } = await supabase
+        .from('institutions')
+        .select('institute_mode')
+        .eq('id', profile.institution_id)
+        .maybeSingle();
+      if (active && inst?.institute_mode && ['college', 'school', 'coaching'].includes(inst.institute_mode)) {
+        setInstituteMode(inst.institute_mode as InstituteMode);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
   const [policy, setPolicy] = useState<AttendancePolicy>(DEFAULT_POLICY);
   const [students, setStudents] = useState<StudentRecord[]>(INITIAL_STUDENTS);
+  const [selectedClassFilter, setSelectedClassFilter] = useState<string>('ALL');
+  const availableClasses = Array.from(new Set(students.map((s) => s.classId).filter(Boolean))).sort();
   useEffect(() => {
   if (!isSupabaseConfigured || !role) return;
 
@@ -284,7 +312,10 @@ export function App() {
     };
   }, [evaluated, students]);
 
-  const handleLockAttendance = () => {
+  const handleLockAttendance = async () => {
+    let presentCount = 0;
+    let absentCount = 0;
+
     setStudents((prev) =>
       prev.map((student) => {
         const status = marks[student.id] ?? 'present';
@@ -292,6 +323,9 @@ export function App() {
           status === 'present' ||
           (status === 'late' && policy.countLateAsPresent) ||
           (status === 'od' && policy.countOdAsPresent);
+
+        if (isPresent) presentCount += 1;
+        else absentCount += 1;
 
         if (sessionType === 'theory') {
           return {
@@ -313,7 +347,51 @@ export function App() {
         };
       })
     );
-    setToast(`Locked ${sessionType.toUpperCase()} attendance for ${students.length} students.`);
+
+    if (isSupabaseConfigured && supabase) {
+      const { data: authData } = await supabase.auth.getUser();
+      const userId = authData.user?.id;
+      if (userId) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('institution_id, full_name')
+          .eq('id', userId)
+          .single();
+
+        const targetClass =
+          selectedClassFilter !== 'ALL'
+            ? selectedClassFilter
+            : students[0]?.classId ?? '';
+
+        if (profile?.institution_id && targetClass) {
+          const { error } = await supabase.from('attendance_sessions').insert({
+            institution_id: profile.institution_id,
+            classroom_id: targetClass,
+            subject_name: `${sessionType.toUpperCase()} Lecture`,
+            faculty_name: profile.full_name || 'Faculty',
+            session_date: new Date().toISOString().slice(0, 10),
+            lecture_slot: sessionType === 'theory' ? 'Theory' : 'Practical',
+            present_count: presentCount,
+            absent_count: absentCount,
+            created_by: userId,
+          });
+
+          if (error) {
+            console.error('Failed to save attendance session:', error.message);
+            setToast(`Locked locally, DB save failed: ${error.message}`);
+            setTimeout(() => setToast(null), 5000);
+            return;
+          }
+        } else {
+          console.warn('Missing institution_id or targetClass for attendance_sessions insert', {
+            institution_id: profile?.institution_id,
+            targetClass,
+          });
+        }
+      }
+    }
+
+    setToast(`Locked ${sessionType.toUpperCase()} attendance (${presentCount} present, ${absentCount} absent).`);
     setTimeout(() => setToast(null), 3000);
   };
 
@@ -379,7 +457,7 @@ export function App() {
             </div>
             <div>
               <h1 className="text-base font-semibold tracking-tight text-slate-900">CampusOS</h1>
-              <p className="text-xs text-slate-500 capitalize">{instituteMode} Workspace • SY-CSE-A</p>
+              <p className="text-xs text-slate-500 capitalize">{instituteMode} Workspace • {selectedClassFilter === 'ALL' ? 'All Classes' : selectedClassFilter}</p>
             </div>
           </div>
 
@@ -498,6 +576,33 @@ export function App() {
               <div className="border-b border-slate-200 px-6 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="text-sm font-semibold text-slate-900">Batch Attendance &amp; Fee Ledger</h2>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedClassFilter('ALL')}
+                      className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                        selectedClassFilter === 'ALL'
+                          ? 'bg-slate-900 text-white'
+                          : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      All Classes
+                    </button>
+                    {availableClasses.map((cls) => (
+                      <button
+                        key={cls}
+                        type="button"
+                        onClick={() => setSelectedClassFilter(cls)}
+                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                          selectedClassFilter === cls
+                            ? 'bg-slate-900 text-white'
+                            : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        {cls}
+                      </button>
+                    ))}
+                  </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <BulkImportBar onImport={handleBulkImport} />
                     <button
@@ -555,7 +660,14 @@ export function App() {
                     {filteredEvaluated.map(({ student, result }) => (
                       <tr key={student.id} className="hover:bg-slate-50/70">
                         <td className="px-6 py-3.5 font-mono text-xs text-slate-500">{student.rollNo}</td>
-                        <td className="px-6 py-3.5 font-medium text-slate-900">{student.name}</td>
+                        <td className="px-6 py-3.5 font-medium text-slate-900">
+                          {student.name}
+                          {student.classId && (
+                            <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                              {student.classId}
+                            </span>
+                          )}
+                        </td>
                         <td className="px-6 py-3.5 text-slate-600">
                           {student.counts.theoryAttended}/{student.counts.theoryTotal} ({result.theoryPct}%)
                         </td>
@@ -604,6 +716,8 @@ export function App() {
             <StaffInvitePanel />
 
             <InstitutionSettingsPanel />
+
+            <DailyAttendanceOverview />
 
             <FeesLedgerPanel
               role="hod"
@@ -836,6 +950,14 @@ export function App() {
 }
 
 export default App;
+
+
+
+
+
+
+
+
 
 
 

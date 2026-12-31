@@ -1,4 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
+import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+import { createInstitutionClass, fetchInstitutionClasses } from '../../lib/classes';
 import { fetchStaffInvitesFromDb } from '../../lib/staff';
 import { BookOpen, Plus, ShieldCheck, Trash2, Users } from 'lucide-react';
 
@@ -95,22 +97,78 @@ export function ClassAssignmentMatrix() {
   const [teacherName, setTeacherName] = useState(teachers[0]);
   const [subjectError, setSubjectError] = useState<string | null>(null);
 
-  const handleAddClass = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!className.trim()) return;
-    const newClass: ClassRecord = {
-      id: `cls-${Date.now()}`,
-      name: className.trim().toUpperCase(),
-      semester: semester.trim() || 'Sem III',
-      academicYear: '2026-27',
-      minAttendancePct: Math.min(100, Math.max(50, threshold)),
+    useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    let active = true;
+    fetchInstitutionClasses().then((rows) => {
+      if (!active || rows.length === 0) return;
+      setClasses(
+        rows.map((r) => ({
+          id: r.id,
+          name: r.name,
+          year: r.year_level,
+          division: r.name.split('-').pop() ?? 'A',
+        }))
+      );
+      setSelectedClassId((prev) => prev || rows[0].id);
+    });
+    return () => {
+      active = false;
     };
-    setClasses((prev) => [...prev, newClass]);
-    setSelectedClassId(newClass.id);
-    setClassName('');
+  }, []);
+
+useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    let active = true;
+    supabase
+      .from('subjects')
+      .select('id, class_id, code, name, teacher_id, profiles ( full_name )')
+      .then(({ data, error }) => {
+        if (!active || error || !data || data.length === 0) return;
+        setSubjects(
+          data.map((row: any) => ({
+            id: row.id,
+            classId: row.class_id,
+            code: row.code,
+            name: row.name,
+            teacherName: row.profiles?.full_name ?? 'Unassigned',
+          }))
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleAddClass = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = newClassName.trim();
+    if (!cleanName) return;
+
+    const { item, error } = await createInstitutionClass(cleanName, '2nd Year');
+    if (error || !item) {
+      setSubjectError(error ?? 'Could not save class.');
+      return;
+    }
+
+    setSubjectError(null);
+    setClasses((prev) => {
+      if (prev.some((cls) => cls.id === item.id)) return prev;
+      return [
+        ...prev,
+        {
+          id: item.id,
+          name: item.name,
+          year: item.year_level,
+          division: item.name.split('-').pop() ?? 'A',
+        },
+      ];
+    });
+    setSelectedClassId(item.id);
+    setNewClassName('');
   };
 
-  const handleAddSubject = (e: React.FormEvent) => {
+  const handleAddSubject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedClassId) {
       setSubjectError('Please select a class first.');
@@ -132,11 +190,33 @@ export function ClassAssignmentMatrix() {
         .toUpperCase()
         .slice(0, 4) ||
       'SUB';
+    let finalId = `sub-${Date.now()}`;
+
+    if (isSupabaseConfigured && supabase) {
+      const { data: teacherProfile } = await supabase
+        .from('profiles')
+        .select('id')
+        .ilike('full_name', teacherName)
+        .maybeSingle();
+
+      const { data: inserted } = await supabase
+        .from('subjects')
+        .insert({
+          class_id: selectedClassId,
+          code,
+          name,
+          teacher_id: teacherProfile?.id ?? null,
+        })
+        .select('id')
+        .single();
+
+      if (inserted?.id) finalId = inserted.id;
+    }
 
     setSubjects((prev) => [
       ...prev,
       {
-        id: `sub-${Date.now()}`,
+        id: finalId,
         classId: selectedClassId,
         code,
         name,
@@ -147,8 +227,11 @@ export function ClassAssignmentMatrix() {
     setSubjectName('');
   };
 
-  const handleRemoveSubject = (id: string) => {
+  const handleRemoveSubject = async (id: string) => {
     setSubjects((prev) => prev.filter((s) => s.id !== id));
+    if (isSupabaseConfigured && supabase && !id.startsWith('sub-')) {
+      await supabase.from('subjects').delete().eq('id', id);
+    }
   };
 
   const activeClass = classes.find((c) => c.id === selectedClassId) ?? classes[0];
@@ -307,6 +390,9 @@ export function ClassAssignmentMatrix() {
     </section>
   );
 }
+
+
+
 
 
 
