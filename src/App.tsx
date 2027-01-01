@@ -1,4 +1,8 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+﻿import { DocumentVerificationPanel } from './features/hod/DocumentVerificationPanel';
+import { NoticeComposerPanel } from './features/hod/NoticeComposerPanel';
+import { InviteFacultyPanel } from './features/hod/InviteFacultyPanel';
+import { FeesLedgerPanel as HodFeesLedgerPanel } from './features/hod/FeesLedgerPanel';
+import { useEffect, useMemo, useState } from 'react';
 import { fetchLiveStudents } from './lib/roster';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import {
@@ -717,7 +721,11 @@ export function App() {
 
             <InstitutionSettingsPanel />
 
-            <DailyAttendanceOverview />
+            <DocumentVerificationPanel />
+        <NoticeComposerPanel />
+        <InviteFacultyPanel />
+        <HodFeesLedgerPanel />
+        <DailyAttendanceOverview />
 
             <FeesLedgerPanel
               role="hod"
@@ -950,6 +958,8 @@ export function App() {
 }
 
 export default App;
+
+
 
 
 
