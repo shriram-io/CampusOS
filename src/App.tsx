@@ -1,4 +1,5 @@
-﻿import { DocumentVerificationPanel } from './features/hod/DocumentVerificationPanel';
+﻿import { NoticesFeed } from './components/NoticesFeed';
+import { DocumentVerificationPanel } from './features/hod/DocumentVerificationPanel';
 import { NoticeComposerPanel } from './features/hod/NoticeComposerPanel';
 import { InviteFacultyPanel } from './features/hod/InviteFacultyPanel';
 import { FeesLedgerPanel as HodFeesLedgerPanel } from './features/hod/FeesLedgerPanel';
@@ -740,6 +741,8 @@ export function App() {
         {/* FACULTY VIEW */}
         {role === 'faculty' && (
           <div className="space-y-6">
+            <NoticesFeed role="faculty" />
+            <NoticesFeed role="faculty" />
             <LectureSheet
               students={students}
               onSubmitLecture={({ subjectCode, lectureDate, slot }) => {
@@ -828,6 +831,8 @@ export function App() {
         {/* STUDENT VIEW */}
         {role === 'student' && (
           <div className="space-y-6">
+            <NoticesFeed role="student" />
+            <NoticesFeed role="student" />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard
                 label="Overall Attendance"
@@ -958,6 +963,9 @@ export function App() {
 }
 
 export default App;
+
+
+
 
 
 
