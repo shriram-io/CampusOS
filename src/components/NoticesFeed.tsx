@@ -77,6 +77,7 @@ export function NoticesFeed({ role, title = 'Notices & Announcements' }: Notices
         const targets = n.target_classes ?? [];
         if (targets.length === 0) return true;
         if (role === 'hod') return true;
+        if (role === 'faculty') return !userClassId || targets.includes(userClassId);
         return Boolean(userClassId && targets.includes(userClassId));
       });
 
@@ -133,3 +134,4 @@ export function NoticesFeed({ role, title = 'Notices & Announcements' }: Notices
     </section>
   );
 }
+

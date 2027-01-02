@@ -742,7 +742,6 @@ export function App() {
         {role === 'faculty' && (
           <div className="space-y-6">
             <NoticesFeed role="faculty" />
-            <NoticesFeed role="faculty" />
             <LectureSheet
               students={students}
               onSubmitLecture={({ subjectCode, lectureDate, slot }) => {
@@ -831,7 +830,6 @@ export function App() {
         {/* STUDENT VIEW */}
         {role === 'student' && (
           <div className="space-y-6">
-            <NoticesFeed role="student" />
             <NoticesFeed role="student" />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard
@@ -963,6 +961,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 
